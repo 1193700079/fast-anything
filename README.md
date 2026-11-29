@@ -115,6 +115,12 @@ It ranks the app's own methods with simpleperf over adb (debuggable or profileab
 - **MCP server** (any client): `claude mcp add fast-anything -- fast-anything mcp`
 - **Skill**: [`skills/fast-anything`](skills/fast-anything/SKILL.md) teaches any agent the loop
 
+## Contributors
+
+Everyone who sent a pull request or reported an issue is in [CONTRIBUTORS.md](https://github.com/EL4CTEO/fast-anything/blob/main/CONTRIBUTORS.md).
+
+<a href="https://github.com/EL4CTEO/fast-anything/graphs/contributors"><img src="https://contrib.rocks/image?repo=EL4CTEO/fast-anything" alt="Contributors"></a>
+
 ## Sponsors
 
 fast-anything is free and open source. If it saves you time, sponsoring keeps it maintained.

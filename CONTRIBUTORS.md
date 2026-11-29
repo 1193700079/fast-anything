@@ -1,0 +1,27 @@
+# Contributors
+
+Everyone who sent a pull request or reported an issue. Thank you.
+
+- [Afnan-0206](https://github.com/Afnan-0206) · [1 issue/PR](https://github.com/EL4CTEO/fast-anything/issues?q=author%3AAfnan-0206)
+- [alekb](https://github.com/alekb) · [2 issues/PRs](https://github.com/EL4CTEO/fast-anything/issues?q=author%3Aalekb)
+- [Asahi-Prv](https://github.com/Asahi-Prv) · [1 issue/PR](https://github.com/EL4CTEO/fast-anything/issues?q=author%3AAsahi-Prv)
+- [ashp15205](https://github.com/ashp15205) · [4 issues/PRs](https://github.com/EL4CTEO/fast-anything/issues?q=author%3Aashp15205)
+- [brixtonpham](https://github.com/brixtonpham) · [5 issues/PRs](https://github.com/EL4CTEO/fast-anything/issues?q=author%3Abrixtonpham)
+- [Butterski](https://github.com/Butterski) · [11 issues/PRs](https://github.com/EL4CTEO/fast-anything/issues?q=author%3AButterski)
+- [dgtlchika](https://github.com/dgtlchika) · [2 issues/PRs](https://github.com/EL4CTEO/fast-anything/issues?q=author%3Adgtlchika)
+- [draarivpatel-ui](https://github.com/draarivpatel-ui) · [1 issue/PR](https://github.com/EL4CTEO/fast-anything/issues?q=author%3Adraarivpatel-ui)
+- [GamerDubz](https://github.com/GamerDubz) · [1 issue/PR](https://github.com/EL4CTEO/fast-anything/issues?q=author%3AGamerDubz)
+- [HEOJUNFO](https://github.com/HEOJUNFO) · [1 issue/PR](https://github.com/EL4CTEO/fast-anything/issues?q=author%3AHEOJUNFO)
+- [HunterSpence](https://github.com/HunterSpence) · [3 issues/PRs](https://github.com/EL4CTEO/fast-anything/issues?q=author%3AHunterSpence)
+- [Jack-mi](https://github.com/Jack-mi) · [6 issues/PRs](https://github.com/EL4CTEO/fast-anything/issues?q=author%3AJack-mi)
+- [JuggyBob](https://github.com/JuggyBob) · [6 issues/PRs](https://github.com/EL4CTEO/fast-anything/issues?q=author%3AJuggyBob)
+- [kidwords](https://github.com/kidwords) · [1 issue/PR](https://github.com/EL4CTEO/fast-anything/issues?q=author%3Akidwords)
+- [leodalaqua](https://github.com/leodalaqua) · [1 issue/PR](https://github.com/EL4CTEO/fast-anything/issues?q=author%3Aleodalaqua)
+- [mlubbad](https://github.com/mlubbad) · [1 issue/PR](https://github.com/EL4CTEO/fast-anything/issues?q=author%3Amlubbad)
+- [mohitmishra786](https://github.com/mohitmishra786) · [98 issues/PRs](https://github.com/EL4CTEO/fast-anything/issues?q=author%3Amohitmishra786)
+- [nickfast2025](https://github.com/nickfast2025) · [1 issue/PR](https://github.com/EL4CTEO/fast-anything/issues?q=author%3Anickfast2025)
+- [OnurrUgur](https://github.com/OnurrUgur) · [4 issues/PRs](https://github.com/EL4CTEO/fast-anything/issues?q=author%3AOnurrUgur)
+- [pasjonatprogramowania](https://github.com/pasjonatprogramowania) · [2 issues/PRs](https://github.com/EL4CTEO/fast-anything/issues?q=author%3Apasjonatprogramowania)
+- [Plastic-time](https://github.com/Plastic-time) · [20 issues/PRs](https://github.com/EL4CTEO/fast-anything/issues?q=author%3APlastic-time)
+- [podsni](https://github.com/podsni) · [1 issue/PR](https://github.com/EL4CTEO/fast-anything/issues?q=author%3Apodsni)
+- [vaibhavppandey](https://github.com/vaibhavppandey) · [4 issues/PRs](https://github.com/EL4CTEO/fast-anything/issues?q=author%3Avaibhavppandey)

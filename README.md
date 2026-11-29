@@ -42,7 +42,7 @@ Step by step:
 
 | command | what it does |
 |---|---|
-| `scan -- <cmd>` | profiles the app and ranks functions by time and portability |
+| `scan [--] <cmd>` | profiles the app and ranks functions by time and portability |
 | `port [id]` | records real calls and creates a one-function Rust crate with a `TASK.md` |
 | `verify` | builds the port and replays every recorded call against it |
 | `enable` / `disable` | switches the Rust in or out |

@@ -380,8 +380,12 @@ fn run(cmd: Cmd, root: &Path, json: bool) -> Result<()> {
             if !v.ok() {
                 bail!("{id} doesn't match the original yet");
             }
-            if !json && !v.slower() && !v.too_cheap() {
-                show::next(&format!("fast-anything enable {id}"));
+            if !json {
+                if state::Ctx::open(root)?.state.ports.get(&id).is_some_and(|p| p.enabled) {
+                    ui::ok(format!("{} is still switched on", ui::bold(&id)));
+                } else if !v.slower() && !v.too_cheap() {
+                    show::next(&format!("fast-anything enable {id}"));
+                }
             }
             Ok(())
         }

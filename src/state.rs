@@ -79,6 +79,8 @@ pub struct Verify {
     pub lang: Lang,
     /// Hash of the crate's sources this result is for (see backend::source_hash).
     pub source_hash: Option<String>,
+    /// The port was switched on and this verify failed, so the app is back on the original code.
+    pub switched_off: bool,
 }
 
 /// The forms a source may take in the file: as recorded, or with const and let swapped (a Node

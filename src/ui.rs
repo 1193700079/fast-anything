@@ -75,6 +75,11 @@ pub fn warn(s: impl Display) {
     }
 }
 
+/// A warning that --json and MCP runs print too (on stderr, so stdout stays machine-readable).
+pub fn notice(s: impl Display) {
+    eprintln!("{} {s}", yellow("!"));
+}
+
 pub fn error(s: impl Display) {
     eprintln!("{} {s}", red("✗"));
 }

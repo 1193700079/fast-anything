@@ -238,7 +238,43 @@ pub fn record(ctx: &Ctx, node: &str, args: &[String], hs: &Hotspot, out: &Path, 
     let _ = fs::remove_file(&backup);
     let run = run?;
     ensure!(run.status.success(), "the app failed while recording ({}):\n{}", run.status, tail(&combined(&run), 30));
-    serde_json::from_str(&fs::read_to_string(&meta)?).context("reading the recording summary")
+    let recording = serde_json::from_str(&fs::read_to_string(&meta)?).context("reading the recording summary")?;
+    if let Some(why) = lost_in_port(hs, &fs::read_to_string(out).unwrap_or_default()) {
+        bail!("{} can't be ported: {why}", hs.id);
+    }
+    Ok(recording)
+}
+
+/// A Map or Set anywhere inside an encoded value (see recorder.cjs).
+fn collection_in(v: &Value) -> Option<&'static str> {
+    match v {
+        Value::Array(items) => items.iter().find_map(collection_in),
+        Value::Object(map) if map.contains_key("$map") => Some("Map"),
+        Value::Object(map) if map.contains_key("$set") => Some("Set"),
+        Value::Object(map) => map.values().find_map(collection_in),
+        _ => None,
+    }
+}
+
+/// Why a recorded call can't cross into Rust: a value without a Rust type arrives as
+/// serde_json::Value, which reads a Map or a Set as {} and can't hand one back.
+fn lost_in_port(hs: &Hotspot, recordings: &str) -> Option<String> {
+    let untyped = |annotation: Option<&str>| annotation.and_then(rust_type).is_none();
+    recordings.lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).find_map(|case| {
+        let argument = hs.params.iter().enumerate().filter(|(_, p)| untyped(p.annotation.as_deref())).find_map(|(i, p)| {
+            let kind = collection_in(case["args"].get(i)?)?;
+            Some(format!(
+                "its argument {} holds a {kind}, which would reach the Rust port as {{}}. Pass an array ([key, value] pairs for a Map) or a plain object typed Record<string, T>, then scan again",
+                p.name
+            ))
+        });
+        argument.or_else(|| {
+            let kind = collection_in(case.get("result")?).filter(|_| untyped(hs.returns.as_deref()))?;
+            Some(format!(
+                "it returns a {kind}, which a Rust port can't hand back. Return an array or a plain object, then scan again"
+            ))
+        })
+    })
 }
 
 // ------------------------------------------------------------------ the napi-rs crate
@@ -2421,6 +2457,32 @@ assert.ok(!same([Number.MAX_VALUE, Infinity], [Number.MAX_VALUE, Number.MAX_VALU
         assert!(is_node("node") && is_node("/usr/bin/node") && is_node("C:\\nodejs\\node.exe") && !is_node("python"));
         assert_eq!(snake("editDistance"), "edit_distance");
         assert_eq!(snake("type"), "r#type");
+    }
+
+    #[test]
+    fn maps_and_sets_that_would_arrive_empty_are_refused() {
+        let hs = |annotation: Option<&str>, returns: Option<&str>| Hotspot {
+            params: vec![crate::hotspot::Param {
+                name: "scores".into(),
+                annotation: annotation.map(String::from),
+                ..Default::default()
+            }],
+            returns: returns.map(String::from),
+            ..Default::default()
+        };
+        let map = r#"{"args":[{"$map":[["a",1]]}],"result":1}"#;
+        let nested = r#"{"args":[[{"$object":[["k",{"$set":["a"]}]]}]],"result":1}"#;
+        let why = lost_in_port(&hs(None, None), map).unwrap();
+        assert!(why.contains("argument scores holds a Map"), "{why}");
+        assert!(lost_in_port(&hs(Some("Map<string, number>"), None), map).is_some());
+        assert!(lost_in_port(&hs(None, None), nested).unwrap().contains("holds a Set"));
+        let set = r#"{"args":[{"$set":["a"]}],"result":1}"#;
+        assert_eq!(lost_in_port(&hs(Some("Set<string>"), Some("number")), set), None);
+        let returned = r#"{"args":[1],"result":{"$map":[]}}"#;
+        assert!(lost_in_port(&hs(Some("number"), None), returned).unwrap().contains("returns a Map"));
+        // a key that merely looks like a tag is user data
+        let plain = r#"{"args":[{"$object":[["$map",1]]}],"result":1}"#;
+        assert_eq!(lost_in_port(&hs(None, None), plain), None);
     }
 
     #[test]

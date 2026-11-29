@@ -99,8 +99,9 @@ impl Hotspot {
 /// A helper with one of these can't be ported inside its caller either: the Rust copy would have to do
 /// the same thing, and verify only compares results, so a port that skipped it would still pass.
 /// The backends word them differently, so this lists each wording.
-const PASSED_ON: [&str; 8] = [
+const PASSED_ON: [&str; 9] = [
     "does I/O",
+    "changes interpreter state",
     "not deterministic",
     "writes global state",
     "writes static fields",

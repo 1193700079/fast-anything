@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.1
+
+- PHP: `scan` no longer aborts on a trailing comma after the last parameter or an empty parameter list split over two lines (#171), nor on source files that aren't UTF-8; files are patched as bytes and restored byte-identical (#172).
+- `scan`, `status` and the report show a helper blocked only by where it lives or its signature as "ported inside" its portable caller instead of as blocked (#142).
+- README: the Results note that ports use every core, so whole-app speedups scale with the machine's thread count, with an independent reproduction (#169).
+
+Thanks @alekb, @leodalaqua, @brixtonpham and @dgtlchika.
+
 ## 0.9.0
 
 - `scan --android <package>`: ranks an Android app's own methods on a device with adb + simpleperf, with device and build metadata; the report shows it as on-device (ART) evidence (#136).

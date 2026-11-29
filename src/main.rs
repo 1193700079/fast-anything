@@ -81,7 +81,7 @@ enum Cmd {
         #[arg(long, conflicts_with = "duration")]
         calibrate: bool,
         /// Rank an installed Android app's methods on a device (adb + simpleperf, debuggable or profileable build); default 10s
-        #[arg(long, value_name = "PACKAGE", conflicts_with_all = ["calibrate", "explain"])]
+        #[arg(long, value_name = "PACKAGE", conflicts_with_all = ["calibrate", "explain", "command"])]
         android: Option<String>,
         /// With --android: the device's serial, as adb devices lists it
         #[arg(long, requires = "android")]
@@ -89,8 +89,8 @@ enum Cmd {
         /// Say what the scan would profile and how (language, runtime, Android modules), without running the app
         #[arg(long)]
         explain: bool,
-        /// How you run your app, after --
-        #[arg(last = true, required_unless_present = "android")]
+        /// Program to profile and its arguments (optionally after --)
+        #[arg(trailing_var_arg = true, required_unless_present = "android")]
         command: Vec<String>,
     },
     /// Record a function's real calls and set up its Rust crate (default: the top candidate)
@@ -529,6 +529,25 @@ mod tests {
     }
 
     #[test]
+    fn scan_preserves_app_arguments_with_or_without_a_separator() {
+        let app = ["node", "scripts/content-build.mjs", "--json", "--", "two words"];
+        for separator in [None, Some("--")] {
+            let args = ["fast-anything", "scan", "--duration", "2"].into_iter().chain(separator).chain(app);
+            let cli = Cli::try_parse_from(args).unwrap();
+            assert!(!cli.json);
+            let Cmd::Scan { duration, command, .. } = cli.cmd else { panic!("expected scan") };
+            assert_eq!(duration, Some(2.0));
+            assert_eq!(command, app);
+        }
+    }
+
+    #[test]
+    fn scan_rejects_unknown_options_before_the_program() {
+        let err = Cli::try_parse_from(["fast-anything", "scan", "--unknown", "node", "app.js"]).err().unwrap();
+        assert_eq!(err.kind(), clap::error::ErrorKind::UnknownArgument);
+    }
+
+    #[test]
     fn import_lists_its_formats() {
         let err = Cli::try_parse_from(["fast-anything", "import", "--help"]).err().unwrap();
         assert_eq!(err.kind(), clap::error::ErrorKind::DisplayHelp, "exits 0");
@@ -575,6 +594,18 @@ mod tests {
         assert!(Cli::try_parse_from(["fast-anything", "scan", "--device", "x", "--", "python", "a.py"]).is_err());
         let explain = Cli::try_parse_from(["fast-anything", "scan", "--explain", "--", "python", "a.py"]).unwrap();
         assert!(matches!(explain.cmd, Cmd::Scan { explain: true, .. }));
+    }
+
+    #[test]
+    fn android_scan_rejects_a_host_command() {
+        for separator in [None, Some("--")] {
+            let args = ["fast-anything", "scan", "--android", "com.example.app"]
+                .into_iter()
+                .chain(separator)
+                .chain(["node", "app.js"]);
+            let err = Cli::try_parse_from(args).err().unwrap();
+            assert_eq!(err.kind(), clap::error::ErrorKind::ArgumentConflict);
+        }
     }
 
     #[test]

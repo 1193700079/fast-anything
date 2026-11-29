@@ -798,7 +798,13 @@ function describe(file, line0, name, entry, root) {
   const module = isEntry ? "__main__" : rel.replace(/\.[cm]?[jt]sx?$/, "").split(path.sep).join(".");
   if (isEntry) {
     // like Python's if __name__ == "__main__": the main code must not run when verify imports the script
-    const guard = code.search(/^if\s*\(\s*(import\.meta\.main|require\.main\s*===\s*module|module\s*===\s*require\.main)\s*\)/m);
+    // the argv forms are for Node versions without import.meta.main
+    const argv = "process\\.argv\\[1\\]";
+    const own = "fileURLToPath\\(\\s*import\\.meta\\.url\\s*\\)";
+    const url = "pathToFileURL\\(\\s*" + argv + "\\s*\\)\\.href";
+    const forms = ["import\\.meta\\.main", "require\\.main\\s*===\\s*module", "module\\s*===\\s*require\\.main",
+      ...[[argv, own], [url, "import\\.meta\\.url"]].flatMap(([a, b]) => [a + "\\s*===\\s*" + b, b + "\\s*===\\s*" + a])];
+    const guard = code.search(new RegExp("^if\\s*\\(\\s*(" + forms.join("|") + ")\\s*\\)", "m"));
     if (guard < 0)
       blockers.push("lives in the entry script, which runs on import: put its main code under if (import.meta.main) (or require.main === module)");
     else if (lineStart > guard) blockers.push("defined inside or after the if (import.meta.main) block");

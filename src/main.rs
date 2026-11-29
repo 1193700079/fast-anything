@@ -68,8 +68,8 @@ enum Cmd {
         /// Real calls to record per function
         #[arg(long, default_value_t = 500)]
         samples: usize,
-        /// How you run your app, after --
-        #[arg(last = true, required = true)]
+        /// How you run your app (optionally after --)
+        #[arg(trailing_var_arg = true, required = true)]
         command: Vec<String>,
     },
     /// Run your app under a profiler and rank what's worth porting
@@ -538,6 +538,17 @@ mod tests {
             let Cmd::Scan { duration, command, .. } = cli.cmd else { panic!("expected scan") };
             assert_eq!(duration, Some(2.0));
             assert_eq!(command, app);
+        }
+    }
+
+    #[test]
+    fn go_takes_the_app_command_with_or_without_a_separator() {
+        for separator in [None, Some("--")] {
+            let args = ["fast-anything", "go", "--agent", "claude"].into_iter().chain(separator);
+            let cli = Cli::try_parse_from(args.chain(["python", "app.py", "--agent", "x"])).unwrap();
+            let Cmd::Go { agent, command, .. } = cli.cmd else { panic!("expected go") };
+            assert_eq!(agent.as_deref(), Some("claude"));
+            assert_eq!(command, ["python", "app.py", "--agent", "x"]);
         }
     }
 

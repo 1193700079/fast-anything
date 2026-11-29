@@ -172,7 +172,15 @@ pub fn profile(ctx: &Ctx, node: &str, args: &[String], duration: Option<f64>) ->
 }
 
 /// The entry script's main block, if its main code sits under one.
-const MAIN_GUARD: &[&str] = &["if(import.meta.main)", "if(require.main===module)", "if(module===require.main)"];
+const MAIN_GUARD: &[&str] = &[
+    "if(import.meta.main)",
+    "if(require.main===module)",
+    "if(module===require.main)",
+    "if(process.argv[1]===fileURLToPath(import.meta.url))",
+    "if(fileURLToPath(import.meta.url)===process.argv[1])",
+    "if(import.meta.url===pathToFileURL(process.argv[1]).href)",
+    "if(pathToFileURL(process.argv[1]).href===import.meta.url)",
+];
 
 /// Add a marked block to a module: at the end, or in the entry script just before its main block,
 /// so the app's main code already sees it. Function declarations are hoisted, so they exist there.
@@ -2425,6 +2433,16 @@ assert.ok(!same([Number.MAX_VALUE, Infinity], [Number.MAX_VALUE, Number.MAX_VALU
         let cjs = "function f(x) {\n  return x;\n}\nif (require.main === module) main();\n";
         let on = add_marked(cjs, "app.js:f", "f = g;", true);
         assert!(on.find("f = g;").unwrap() < on.find("if (require.main").unwrap(), "{on}");
+        for guard in [
+            "process.argv[1] === fileURLToPath(import.meta.url)",
+            "fileURLToPath(import.meta.url) === process.argv[1]",
+            "import.meta.url === pathToFileURL(process.argv[1]).href",
+            "pathToFileURL(process.argv[1]).href === import.meta.url",
+        ] {
+            let esm = format!("function f(x) {{\n  return x;\n}}\nif ({guard}) {{\n  f(1);\n}}\n");
+            let on = add_marked(&esm, "app.mjs:f", "f = g;", true);
+            assert!(on.find("f = g;").unwrap() < on.find("if (").unwrap(), "{on}");
+        }
         assert!(add_marked(app, "m.f", "f = g;", false).trim_end().ends_with("// <<< fast-anything: m.f <<<"));
     }
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.2
+
+- `scan` and `go` accept the app command with or without `--`, which PowerShell drops (#175, #179).
+- Node: an entry script guarded by `process.argv[1] === fileURLToPath(import.meta.url)` (or the `pathToFileURL` form) can be ported (#174).
+- Node: `port` refuses a function whose Map or Set would reach Rust as `{}`, and says why (#177).
+- Python: `sys.getrecursionlimit` no longer blocks a function; `sys.setrecursionlimit` is reported as "changes interpreter state", not I/O (#176).
+- `verify`: says when it switches a failing port off, under `--json` and MCP too (`switched_off`), and when a port is still switched on (#178).
+- Dependencies: anyhow 1.0.105, clap 4.6.10. CI runs on Python 3.15, Node 26, Ruby 4.0 and PHP 8.5.
+
+Thanks @nickfast2025, @pasjonatprogramowania and @HunterSpence.
+
 ## 0.9.1
 
 - PHP: `scan` no longer aborts on a trailing comma after the last parameter or an empty parameter list split over two lines (#171), nor on source files that aren't UTF-8; files are patched as bytes and restored byte-identical (#172).

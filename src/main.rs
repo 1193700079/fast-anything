@@ -84,7 +84,7 @@ enum Cmd {
         #[arg(long, value_name = "PACKAGE", conflicts_with_all = ["calibrate", "explain", "command"])]
         android: Option<String>,
         /// With --android: the device's serial, as adb devices lists it
-        #[arg(long, requires = "android")]
+        #[arg(long, requires = "android", conflicts_with = "command")]
         device: Option<String>,
         /// Say what the scan would profile and how (language, runtime, Android modules), without running the app
         #[arg(long)]

@@ -2,12 +2,15 @@
 
 Everyone who sent a pull request or reported an issue. Thank you.
 
+- [1985epma](https://github.com/1985epma) · [1 issue/PR](https://github.com/EL4CTEO/fast-anything/issues?q=author%3A1985epma)
 - [Afnan-0206](https://github.com/Afnan-0206) · [1 issue/PR](https://github.com/EL4CTEO/fast-anything/issues?q=author%3AAfnan-0206)
 - [alekb](https://github.com/alekb) · [2 issues/PRs](https://github.com/EL4CTEO/fast-anything/issues?q=author%3Aalekb)
+- [anmolsrivastavadev-pixel](https://github.com/anmolsrivastavadev-pixel) · [1 issue/PR](https://github.com/EL4CTEO/fast-anything/issues?q=author%3Aanmolsrivastavadev-pixel)
 - [Asahi-Prv](https://github.com/Asahi-Prv) · [1 issue/PR](https://github.com/EL4CTEO/fast-anything/issues?q=author%3AAsahi-Prv)
 - [ashp15205](https://github.com/ashp15205) · [4 issues/PRs](https://github.com/EL4CTEO/fast-anything/issues?q=author%3Aashp15205)
 - [brixtonpham](https://github.com/brixtonpham) · [5 issues/PRs](https://github.com/EL4CTEO/fast-anything/issues?q=author%3Abrixtonpham)
 - [Butterski](https://github.com/Butterski) · [11 issues/PRs](https://github.com/EL4CTEO/fast-anything/issues?q=author%3AButterski)
+- [coygeek](https://github.com/coygeek) · [8 issues/PRs](https://github.com/EL4CTEO/fast-anything/issues?q=author%3Acoygeek)
 - [dgtlchika](https://github.com/dgtlchika) · [2 issues/PRs](https://github.com/EL4CTEO/fast-anything/issues?q=author%3Adgtlchika)
 - [draarivpatel-ui](https://github.com/draarivpatel-ui) · [1 issue/PR](https://github.com/EL4CTEO/fast-anything/issues?q=author%3Adraarivpatel-ui)
 - [GamerDubz](https://github.com/GamerDubz) · [1 issue/PR](https://github.com/EL4CTEO/fast-anything/issues?q=author%3AGamerDubz)

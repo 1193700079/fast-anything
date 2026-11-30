@@ -357,6 +357,33 @@ pub fn stale_hint(id: &str) -> String {
     )
 }
 
+/// When a scan finds nothing worth porting, explain why in plain terms and point
+/// at the wins a Rust port cannot give. A tiny top share means the run's time is
+/// outside the user's own CPU code — I/O, waiting, or libraries — where a port
+/// does nothing. `top_share` is the largest hotspot share (0.0 when none showed up).
+pub fn no_candidate_hint(top_share: f64) -> &'static str {
+    if top_share < 0.10 {
+        "This usually means the app is I/O-bound (waiting on the network, disk or a database) or spends its time inside libraries — a Rust port can't speed that up. Look instead at query and index tuning, caching, batching, and cutting round-trips."
+    } else {
+        "The hottest functions are either too small to matter or not portable yet (see the ✗ reasons). Nothing here is worth porting right now."
+    }
+}
+
+/// Warn when verify had no held-out calls to cross-check against. Fewer than 5
+/// recorded (non-derived) calls means `backend::hold_out` keeps none back, so
+/// verify only replays calls the port's author already saw — a port that merely
+/// special-cases those calls would still pass. `recorded` is the non-derived
+/// recorded call count; `held_out` is how many verify held back.
+pub fn no_holdout_warning(recorded: usize, held_out: usize) -> Option<&'static str> {
+    if held_out == 0 && (1..5).contains(&recorded) {
+        Some(
+            "fewer than 5 recorded calls, so none were held out: verify only replays calls the Rust port already saw. Record more calls (re-run  fast-anything port ) for real cross-validation.",
+        )
+    } else {
+        None
+    }
+}
+
 /// What to do about a port that's right but slower than the original.
 pub fn slower_hint() -> &'static str {
     "calling into Rust costs more than this function's work, so it won't be switched on. Port its caller instead (fewer, bigger calls), or  enable --force"
@@ -1029,5 +1056,21 @@ mod tests {
         assert!(Ctx::open(&root).unwrap().state.ports[&id].enabled);
 
         let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn no_candidate_hint_flags_io_bound_when_top_share_is_tiny() {
+        assert!(no_candidate_hint(0.0).contains("I/O-bound"));
+        assert!(no_candidate_hint(0.05).contains("I/O-bound"));
+        assert!(!no_candidate_hint(0.40).contains("I/O-bound"));
+    }
+
+    #[test]
+    fn no_holdout_warning_only_fires_under_five_calls_without_holdout() {
+        assert!(no_holdout_warning(1, 0).is_some());
+        assert!(no_holdout_warning(4, 0).is_some());
+        assert!(no_holdout_warning(5, 0).is_none(), "5+ calls hold some out");
+        assert!(no_holdout_warning(3, 1).is_none(), "a hold-out happened");
+        assert!(no_holdout_warning(0, 0).is_none(), "nothing recorded");
     }
 }

@@ -50,6 +50,7 @@ pub fn scan(s: &ScanOut) {
         for n in &s.notes {
             ui::line(format!("  {}", yellow(format!("! {n}"))));
         }
+        ui::line(format!("  {}", dim(crate::pipeline::no_candidate_hint(0.0))));
         app_output(s);
         return;
     }
@@ -91,7 +92,9 @@ pub fn scan(s: &ScanOut) {
     match s.hotspots.iter().find(|h| h.worth_it()) {
         Some(h) => next(&format!("fast-anything port {}", h.id)),
         None => {
-            ui::line("  Nothing portable takes a real share of the run yet. The ✗ reasons above say what's in the way.")
+            let top = s.hotspots.iter().map(|h| h.share).fold(0.0_f64, f64::max);
+            ui::line("  Nothing portable takes a real share of the run yet. The ✗ reasons above say what's in the way.");
+            ui::line(format!("  {}", dim(crate::pipeline::no_candidate_hint(top))));
         }
     }
 }
@@ -240,6 +243,9 @@ pub fn verify(id: &str, v: &Verify) {
             ));
         } else {
             ui::ok(format!("{}/{} recorded calls give the same result", v.passed, v.total));
+        }
+        if let Some(w) = crate::pipeline::no_holdout_warning(v.total - v.derived, v.held_out) {
+            ui::warn(w);
         }
         if v.too_cheap() {
             ui::warn(crate::pipeline::too_cheap_hint(&bold(id), v));

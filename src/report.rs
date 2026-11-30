@@ -130,8 +130,8 @@ fn scan_section(s: &State, b: &BenchResult) -> String {
         secs(s.wall)
     );
     let (wall, original) = (s.wall, s.unprofiled.filter(|&u| u > 0.0).unwrap_or(b.before.median));
-    let baseline =
-        if s.unprofiled.is_some_and(|u| u > 0.0) { "timed by scan --calibrate" } else { "the original's median above" };
+    let calibrated = s.unprofiled.is_some_and(|u| u > 0.0);
+    let baseline = if calibrated { "timed by scan --calibrate" } else { "the original's median above" };
     if wall > 0.0 && original > 0.0 {
         md.push_str(&if wall >= original {
             format!(
@@ -139,8 +139,10 @@ fn scan_section(s: &State, b: &BenchResult) -> String {
                 secs(original),
                 times(wall / original)
             )
-        } else {
+        } else if calibrated && wall < original * 0.8 {
             format!(", less than the **{}** without it ({baseline}): the scan was likely stopped early", secs(original))
+        } else {
+            String::new()
         });
     }
     md.push_str(
@@ -222,7 +224,14 @@ pub fn markdown(project: &str, b: &BenchResult, s: &State, on_device: &[Evidence
             .micro
             .map(|m| format!("**{}** ({} → {})", times(m.speedup), nanos(m.original_ns), nanos(m.rust_ns)))
             .unwrap_or_else(|| "n/a".into());
-        md.push_str(&format!("| `{}` | {per_call} | {}/{} recorded real calls |\n", p.id, v.passed, v.total));
+        let recorded = v.total - v.derived;
+        md.push_str(&format!(
+            "| `{}` | {per_call} | {}/{} replay cases, {recorded} recorded real call{} |\n",
+            p.id,
+            v.passed,
+            v.total,
+            if recorded == 1 { "" } else { "s" }
+        ));
     }
     md.push_str(&scan_section(s, b));
     if on.is_empty() {
@@ -499,8 +508,14 @@ mod tests {
 
         let stopped_early = State { wall: 2.0, ..s.clone() };
         let md = markdown("app", &b, &stopped_early, &[]);
+        // without calibration a shorter run is within noise: no claim either way
+        assert!(!md.contains("stopped early") && !md.contains("as long"), "{md}");
+        let calibrated_early = State { wall: 2.0, unprofiled: Some(3.1), ..s.clone() };
+        let md = markdown("app", &b, &calibrated_early, &[]);
         assert!(
-            md.contains("less than the **4.00s** without it (the original's median above)") && !md.contains("as long"),
+            md.contains(
+                "less than the **3.10s** without it (timed by scan --calibrate): the scan was likely stopped early"
+            ),
             "{md}"
         );
 

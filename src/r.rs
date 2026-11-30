@@ -609,7 +609,7 @@ pub fn shim(port: &Port, lib_rel: &str, lib_abs: &str) -> String {
         format!("# Undo with:  fast-anything disable {}", port.id),
         format!("if (!nzchar(Sys.getenv(\"FAST_ANYTHING_DISABLE\"))) {f} <- local({{"),
         "  from <- c(tryCatch(dirname(normalizePath(sys.frame(1)$ofile)), error = function(e) NULL),".to_string(),
-        "            tryCatch(dirname(normalizePath(sub(\"^--file=\", \"\", grep(\"^--file=\", commandArgs(FALSE), value = TRUE)[1]))), error = function(e) NULL))".to_string(),
+        "            tryCatch({ a <- grep(\"^--file=\", commandArgs(FALSE), value = TRUE); if (length(a)) dirname(normalizePath(sub(\"^--file=\", \"\", a[1]))) else NULL }, error = function(e) NULL))".to_string(),
         format!("  libs <- c(file.path(from, {}), {})", r_string(lib_rel), r_string(lib_abs)),
         "  lib <- libs[file.exists(libs)][1]".to_string(),
         format!("  if (is.na(lib)) {f} else tryCatch({{"),

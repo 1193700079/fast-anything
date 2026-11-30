@@ -488,8 +488,10 @@ pub fn samples_line(doc: &Value) -> String {
         return format!("{frames} frame{s}{runs}: insufficient for a jank percentage ({why})");
     }
     let mut parts = vec![format!("**{frames}** frame{s}{runs}")];
-    if let (Some(j), Some(p)) = (n("janky_frames"), n("janky_percent")) {
-        parts.push(format!("**{p:.2}%** janky ({j})"));
+    match (n("janky_frames"), n("janky_percent")) {
+        (Some(j), Some(p)) => parts.push(format!("**{p:.2}%** janky ({j})")),
+        (None, Some(p)) => parts.push(format!("**{p:.2}%** janky")),
+        _ => {}
     }
     let pct: Vec<String> = ["p50", "p90", "p95", "p99"]
         .iter()

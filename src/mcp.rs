@@ -9,7 +9,7 @@ use std::path::PathBuf;
 const PROTOCOL: &str = "2025-06-18";
 
 const INSTRUCTIONS: &str = "fast-anything speeds up Python, Node.js, Ruby, Java, Go, PHP, C, C++ and C# apps by porting their hottest pure functions to Rust (PyO3 / napi-rs / a C ABI bridge) \
-and proving the port gives the same results on real recorded calls. Loop: fast_scan -> fast_port -> write src/lib.rs \
+and proving the port gives the same results on real recorded calls. Loop: fast_scan -> fast_port -> write the editable file TASK.md names \
 following the returned task -> fast_verify (repeat until it passes) -> fast_enable -> fast_bench -> fast_report.";
 
 fn tools() -> Value {
@@ -28,7 +28,7 @@ fn tools() -> Value {
         ),
         tool(
             "fast_port",
-            "Record real calls to a hot function and create its Rust crate. Returns the task: write src/lib.rs, then call fast_verify.",
+            "Record real calls to a hot function and create its Rust crate. Returns the task, which can include real argument and return values from the workload: write the editable file TASK.md names, then call fast_verify.",
             json!({ "id": id, "samples": { "type": "integer", "default": 500 }, "path": path }),
             json!([])
         ),
@@ -58,7 +58,7 @@ fn tools() -> Value {
         ),
         tool(
             "fast_report",
-            "Write .fast/report.md and a shareable .fast/report.svg card.",
+            "Write .fast/report.md and, when a bench was saved, a shareable .fast/report.svg card.",
             json!({ "path": path }),
             json!([])
         ),

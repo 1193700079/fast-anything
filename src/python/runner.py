@@ -45,8 +45,11 @@ PURE_CALLS = {
     "http.HTTPStatus", "http.HTTPMethod", "secrets.compare_digest", "glob.escape", "glob.has_magic",
     "socket.inet_aton", "socket.inet_ntoa", "socket.inet_pton", "socket.inet_ntop",
     "socket.htons", "socket.ntohs", "socket.htonl", "socket.ntohl",
+    "sys.getrecursionlimit",
 }
 PURE_MODULES = {"urllib.parse"}
+# Calls that change the interpreter for everyone else: they block a function, but they aren't I/O.
+STATE_CHANGES = {"sys.setrecursionlimit"}
 
 
 # ------------------------------------------------------------------ values
@@ -561,10 +564,12 @@ def is_pure_call(name):
 
 
 def resolved_effect(full):
-    """("io" | "nondet", name) for a call resolved through an import, or None."""
+    """("io" | "nondet" | "state", name) for a call resolved through an import, or None."""
     name = ".".join(full)
     if is_pure_call(name):
         return None
+    if name in STATE_CHANGES:
+        return "state", name
     if len(full) < 2:
         return None  # a module isn't callable: the name was rebound to something else
     head = full[0]
@@ -688,6 +693,8 @@ def describe(path, line, name, entry, base):
                     read = ".".join(list(origin) + target[1:])
                     if read in STATE_READS:
                         io.add(read)
+    state = set()
+    effects = {"io": io, "nondet": nondet, "state": state}
     is_generator = writes_globals = False
     for sub in ast.walk(node):
         if isinstance(sub, (ast.Yield, ast.YieldFrom)):
@@ -705,7 +712,7 @@ def describe(path, line, name, entry, base):
                     for origin in origins:
                         effect = origin and resolved_effect(list(origin))
                         if effect:
-                            (io if effect[0] == "io" else nondet).add(effect[1])
+                            effects[effect[0]].add(effect[1])
                             matched = True
                     if not matched:
                         io.add(head)
@@ -717,11 +724,13 @@ def describe(path, line, name, entry, base):
                 for origin in origins or ():
                     effect = origin and resolved_effect(list(origin))
                     if effect:
-                        (io if effect[0] == "io" else nondet).add(effect[1])
+                        effects[effect[0]].add(effect[1])
         elif origins is None:
             # Unbound in this file (e.g. from-star import or snippet): fall back to stdlib name check.
             call_name = ".".join(target)
-            if head in IO_MODULES:
+            if call_name in STATE_CHANGES:
+                state.add(call_name)
+            elif head in IO_MODULES:
                 if not is_pure_call(call_name):
                     io.add(call_name)
             elif head in NONDET_MODULES:
@@ -746,13 +755,15 @@ def describe(path, line, name, entry, base):
                         origin[0] == head and (head in IO_MODULES or head in NONDET_MODULES) and not is_pure_call(call_name)
                     ) or (head == "random" and origin == ("numpy", "random")):
                         label = call_name
-                    (io if kind_eff == "io" else nondet).add(label)
+                    effects[kind_eff].add(label)
     if is_generator:
         blockers.append("generator (yield)")
     if writes_globals:
         blockers.append("writes global state")
     if io:
         blockers.append("does I/O: " + ", ".join(sorted(io)[:3]))
+    if state:
+        blockers.append("changes interpreter state: " + ", ".join(sorted(state)[:3]))
     if nondet:
         blockers.append("not deterministic: " + ", ".join(sorted(nondet)[:3]))
     if arrays:

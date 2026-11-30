@@ -321,7 +321,12 @@ pub fn verify(root: &Path, id: Option<&str>) -> Result<(String, Verify)> {
         if let Some(p) = ctx.state.ports.get_mut(&id) {
             p.enabled = false;
         }
-        ui::warn(format!("{id} was enabled; switched it back to {} until it passes again", port.lang.label()));
+        v.switched_off = true;
+        // also under --json and MCP: what the app runs just changed
+        ui::notice(format!(
+            "{id} was enabled; switched it back to {} because it no longer passes. Once verify passes, switch it on again with  fast-anything enable {id}",
+            port.lang.label()
+        ));
     }
     if let Some(p) = ctx.state.ports.get_mut(&id) {
         p.verify = Some(v.clone());
@@ -935,6 +940,26 @@ mod tests {
             assert!(Ctx::open(&root).unwrap().state.ports[&id].enabled);
             let _ = fs::remove_dir_all(root);
         }
+    }
+
+    #[test]
+    fn a_failed_verify_says_it_switched_the_port_off() {
+        let (begin, end) = backend::markers("#", "demo");
+        let original = "def f():\n    pass\n";
+        let (root, id) = enabled_project("verify-off", &format!("{original}\n{begin}\nf = rust\n{end}\n"));
+        let crate_dir = root.join(".fast/ports/demo");
+        fs::create_dir_all(crate_dir.join("src")).unwrap();
+        fs::write(crate_dir.join("Cargo.toml"), "not a valid manifest\n").unwrap();
+        let mut ctx = Ctx::open(&root).unwrap();
+        // any program will do: the build fails before the app's runtime is used
+        ctx.state.runtime = Some("python".into());
+        ctx.save().unwrap();
+
+        let (_, v) = verify(&root, Some(&id)).unwrap();
+        assert!(!v.ok() && v.switched_off);
+        assert_eq!(fs::read_to_string(root.join("app.py")).unwrap(), original);
+        assert!(!Ctx::open(&root).unwrap().state.ports[&id].enabled);
+        let _ = fs::remove_dir_all(root);
     }
 
     #[test]

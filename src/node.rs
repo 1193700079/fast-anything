@@ -172,7 +172,15 @@ pub fn profile(ctx: &Ctx, node: &str, args: &[String], duration: Option<f64>) ->
 }
 
 /// The entry script's main block, if its main code sits under one.
-const MAIN_GUARD: &[&str] = &["if(import.meta.main)", "if(require.main===module)", "if(module===require.main)"];
+const MAIN_GUARD: &[&str] = &[
+    "if(import.meta.main)",
+    "if(require.main===module)",
+    "if(module===require.main)",
+    "if(process.argv[1]===fileURLToPath(import.meta.url))",
+    "if(fileURLToPath(import.meta.url)===process.argv[1])",
+    "if(import.meta.url===pathToFileURL(process.argv[1]).href)",
+    "if(pathToFileURL(process.argv[1]).href===import.meta.url)",
+];
 
 /// Add a marked block to a module: at the end, or in the entry script just before its main block,
 /// so the app's main code already sees it. Function declarations are hoisted, so they exist there.
@@ -230,7 +238,43 @@ pub fn record(ctx: &Ctx, node: &str, args: &[String], hs: &Hotspot, out: &Path, 
     let _ = fs::remove_file(&backup);
     let run = run?;
     ensure!(run.status.success(), "the app failed while recording ({}):\n{}", run.status, tail(&combined(&run), 30));
-    serde_json::from_str(&fs::read_to_string(&meta)?).context("reading the recording summary")
+    let recording = serde_json::from_str(&fs::read_to_string(&meta)?).context("reading the recording summary")?;
+    if let Some(why) = lost_in_port(hs, &fs::read_to_string(out).unwrap_or_default()) {
+        bail!("{} can't be ported: {why}", hs.id);
+    }
+    Ok(recording)
+}
+
+/// A Map or Set anywhere inside an encoded value (see recorder.cjs).
+fn collection_in(v: &Value) -> Option<&'static str> {
+    match v {
+        Value::Array(items) => items.iter().find_map(collection_in),
+        Value::Object(map) if map.contains_key("$map") => Some("Map"),
+        Value::Object(map) if map.contains_key("$set") => Some("Set"),
+        Value::Object(map) => map.values().find_map(collection_in),
+        _ => None,
+    }
+}
+
+/// Why a recorded call can't cross into Rust: a value without a Rust type arrives as
+/// serde_json::Value, which reads a Map or a Set as {} and can't hand one back.
+fn lost_in_port(hs: &Hotspot, recordings: &str) -> Option<String> {
+    let untyped = |annotation: Option<&str>| annotation.and_then(rust_type).is_none();
+    recordings.lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).find_map(|case| {
+        let argument = hs.params.iter().enumerate().filter(|(_, p)| untyped(p.annotation.as_deref())).find_map(|(i, p)| {
+            let kind = collection_in(case["args"].get(i)?)?;
+            Some(format!(
+                "its argument {} holds a {kind}, which would reach the Rust port as {{}}. Pass an array ([key, value] pairs for a Map) or a plain object typed Record<string, T>, then scan again",
+                p.name
+            ))
+        });
+        argument.or_else(|| {
+            let kind = collection_in(case.get("result")?).filter(|_| untyped(hs.returns.as_deref()))?;
+            Some(format!(
+                "it returns a {kind}, which a Rust port can't hand back. Return an array or a plain object, then scan again"
+            ))
+        })
+    })
 }
 
 // ------------------------------------------------------------------ the napi-rs crate
@@ -2416,6 +2460,32 @@ assert.ok(!same([Number.MAX_VALUE, Infinity], [Number.MAX_VALUE, Number.MAX_VALU
     }
 
     #[test]
+    fn maps_and_sets_that_would_arrive_empty_are_refused() {
+        let hs = |annotation: Option<&str>, returns: Option<&str>| Hotspot {
+            params: vec![crate::hotspot::Param {
+                name: "scores".into(),
+                annotation: annotation.map(String::from),
+                ..Default::default()
+            }],
+            returns: returns.map(String::from),
+            ..Default::default()
+        };
+        let map = r#"{"args":[{"$map":[["a",1]]}],"result":1}"#;
+        let nested = r#"{"args":[[{"$object":[["k",{"$set":["a"]}]]}]],"result":1}"#;
+        let why = lost_in_port(&hs(None, None), map).unwrap();
+        assert!(why.contains("argument scores holds a Map"), "{why}");
+        assert!(lost_in_port(&hs(Some("Map<string, number>"), None), map).is_some());
+        assert!(lost_in_port(&hs(None, None), nested).unwrap().contains("holds a Set"));
+        let set = r#"{"args":[{"$set":["a"]}],"result":1}"#;
+        assert_eq!(lost_in_port(&hs(Some("Set<string>"), Some("number")), set), None);
+        let returned = r#"{"args":[1],"result":{"$map":[]}}"#;
+        assert!(lost_in_port(&hs(Some("number"), None), returned).unwrap().contains("returns a Map"));
+        // a key that merely looks like a tag is user data
+        let plain = r#"{"args":[{"$object":[["$map",1]]}],"result":1}"#;
+        assert_eq!(lost_in_port(&hs(None, None), plain), None);
+    }
+
+    #[test]
     fn entry_script_blocks_go_before_the_main_block() {
         let app = "function f(x) {\n  return x;\n}\n\nif (import.meta.main) {\n  console.log(f(1));\n}\n";
         let on = add_marked(app, "app.mjs:f", "f = g;", true);
@@ -2425,6 +2495,16 @@ assert.ok(!same([Number.MAX_VALUE, Infinity], [Number.MAX_VALUE, Number.MAX_VALU
         let cjs = "function f(x) {\n  return x;\n}\nif (require.main === module) main();\n";
         let on = add_marked(cjs, "app.js:f", "f = g;", true);
         assert!(on.find("f = g;").unwrap() < on.find("if (require.main").unwrap(), "{on}");
+        for guard in [
+            "process.argv[1] === fileURLToPath(import.meta.url)",
+            "fileURLToPath(import.meta.url) === process.argv[1]",
+            "import.meta.url === pathToFileURL(process.argv[1]).href",
+            "pathToFileURL(process.argv[1]).href === import.meta.url",
+        ] {
+            let esm = format!("function f(x) {{\n  return x;\n}}\nif ({guard}) {{\n  f(1);\n}}\n");
+            let on = add_marked(&esm, "app.mjs:f", "f = g;", true);
+            assert!(on.find("f = g;").unwrap() < on.find("if (").unwrap(), "{on}");
+        }
         assert!(add_marked(app, "m.f", "f = g;", false).trim_end().ends_with("// <<< fast-anything: m.f <<<"));
     }
 

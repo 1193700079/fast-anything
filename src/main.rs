@@ -144,7 +144,7 @@ enum Cmd {
         #[command(subcommand)]
         what: Box<ImportCmd>,
     },
-    /// Write a shareable report (markdown + SVG card)
+    /// Write a shareable report (markdown + SVG card; the card needs a saved bench)
     Report {
         /// Require on-device (ART) evidence from fast-anything import (it's included whenever there is some)
         #[arg(long)]

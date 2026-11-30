@@ -50,7 +50,7 @@ Step by step:
 | `report` | markdown + SVG card for your PR |
 | `status` / `doctor` | where things stand / what's installed |
 
-Useful `scan` flags: `--duration 30` for servers and GUIs, `--calibrate` to measure the profiler's overhead, `--explain` to check the setup without running. Every command takes `--json`.
+Useful `scan` flags: `--duration 30` for servers and GUIs, `--calibrate` to measure the profiler's overhead, `--explain` to check the setup without running. Commands with `--json`: scan, port, verify, enable, disable, bench, import, report, status, doctor.
 
 ## Proof, not vibes
 

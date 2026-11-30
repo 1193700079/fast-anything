@@ -93,7 +93,9 @@ pub fn scan(s: &ScanOut) {
         Some(h) => next(&format!("fast-anything port {}", h.id)),
         None => {
             let top = s.hotspots.iter().map(|h| h.share).fold(0.0_f64, f64::max);
-            ui::line("  Nothing portable takes a real share of the run yet. The ✗ reasons above say what's in the way.");
+            ui::line(
+                "  Nothing portable takes a real share of the run yet. The ✗ reasons above say what's in the way.",
+            );
             ui::line(format!("  {}", dim(crate::pipeline::no_candidate_hint(top))));
         }
     }
@@ -325,8 +327,9 @@ pub fn bench(b: &BenchResult) {
 
 pub fn report(r: &ReportOut) {
     ui::ok(format!("report: {}", r.markdown.display()));
-    if let Some(svg) = &r.svg {
-        ui::ok(format!("share card: {}", svg.display()));
+    match &r.svg {
+        Some(svg) => ui::ok(format!("share card: {}", svg.display())),
+        None => ui::line(format!("  {}", dim("no share card: it needs a saved bench (fast-anything bench)"))),
     }
     if !r.android.is_empty() {
         ui::ok(format!(

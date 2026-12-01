@@ -12,11 +12,13 @@ mod golang;
 mod hotspot;
 mod java;
 mod kotlin;
+mod languages;
 mod mcp;
 mod native;
 mod node;
 mod php;
 mod pipeline;
+mod powershell;
 mod python;
 mod r;
 mod report;
@@ -74,7 +76,7 @@ enum Cmd {
     },
     /// Run your app under a profiler and rank what's worth porting
     Scan {
-        /// Stop the app after this many seconds and rank what ran (Python, Node, Go, Java, Kotlin, Ruby, PHP, C, C++, R, C#: servers and GUIs that don't exit)
+        /// Stop the app after this many seconds and rank what ran (Python, Node, Go, Java, Kotlin, Ruby, PHP, C, C++, R, C#, PowerShell: servers and GUIs that don't exit)
         #[arg(long, value_name = "SECS")]
         duration: Option<f64>,
         /// Also time the app 3 times without the profiler, to show how much profiling slowed it down
@@ -154,8 +156,10 @@ enum Cmd {
     },
     /// Show the last scan and every port
     Status,
-    /// Check that Rust, Python/Node and your agents are installed
+    /// Check that Rust, your app's runtime and your agents are installed
     Doctor,
+    /// List the languages fast-anything speaks, which are installed here, and what's on the roadmap
+    Languages,
     /// Run as an MCP server on stdio (for Claude Code, Codex, Cursor, ...)
     Mcp,
     /// Replays recorded calls against a C-bridge port (used by verify, in its own process)
@@ -288,7 +292,7 @@ fn run(cmd: Cmd, root: &Path, json: bool) -> Result<()> {
         match &cmd {
             Cmd::Go { .. } | Cmd::Build | Cmd::Clean { .. } | Cmd::Mcp => {
                 bail!(
-                    "--json isn't supported for this command (supported: scan, port, verify, enable, disable, bench, import, report, status, doctor)"
+                    "--json isn't supported for this command (supported: scan, port, verify, enable, disable, bench, import, report, status, doctor, languages)"
                 );
             }
             _ => ui::set_quiet(true),
@@ -467,6 +471,14 @@ fn run(cmd: Cmd, root: &Path, json: bool) -> Result<()> {
                 doctor::ensure_ready(&report)
             } else {
                 doctor::run()
+            }
+        }
+        Cmd::Languages => {
+            if json {
+                show::json(&languages::report())
+            } else {
+                languages::run();
+                Ok(())
             }
         }
         Cmd::Mcp | Cmd::Replay { .. } => unreachable!(),

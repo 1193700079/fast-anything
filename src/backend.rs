@@ -4,7 +4,7 @@
 use crate::hotspot::Hotspot;
 use crate::state::{Ctx, Port, Verify};
 use crate::util::{combined, output, tail};
-use crate::{cfamily, csharp, golang, java, kotlin, node, php, python, r, ruby};
+use crate::{cfamily, csharp, golang, java, kotlin, node, php, powershell, python, r, ruby};
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -27,6 +27,8 @@ pub enum Lang {
     CSharp,
     R,
     Kotlin,
+    #[serde(rename = "powershell")]
+    PowerShell,
 }
 
 #[derive(Deserialize)]
@@ -91,13 +93,15 @@ impl Lang {
             Ok(Lang::CSharp)
         } else if r::is_r(program) {
             Ok(Lang::R)
+        } else if powershell::is_powershell(program) {
+            Ok(Lang::PowerShell)
         } else if let Some(lang) = cfamily::detect(program) {
             Ok(lang)
         } else if let Some(hint) = wrapper_hint(program) {
             bail!("{hint}")
         } else {
             bail!(
-                "fast-anything speaks Python, Node.js (JavaScript/TypeScript), Ruby, Java, Go, PHP, C, C++, C# and R. Start the command with one of them:\n    fast-anything scan -- python app.py\n    fast-anything scan -- node app.js  (or bun app.ts, deno run -A app.ts)\n    fast-anything scan -- ruby app.rb\n    fast-anything scan -- java App.java\n    fast-anything scan -- go run .\n    fast-anything scan -- php app.php\n    fast-anything scan -- clang -O2 main.c  (or gcc, g++, clang++, icpx)\n    fast-anything scan -- dotnet run -c Release\n    fast-anything scan -- Rscript app.R"
+                "fast-anything speaks Python, Node.js (JavaScript/TypeScript), Ruby, Java, Go, PHP, C, C++, C#, R and PowerShell (see  fast-anything languages). Start the command with one of them:\n    fast-anything scan -- python app.py\n    fast-anything scan -- node app.js  (or bun app.ts, deno run -A app.ts)\n    fast-anything scan -- ruby app.rb\n    fast-anything scan -- java App.java\n    fast-anything scan -- go run .\n    fast-anything scan -- php app.php\n    fast-anything scan -- clang -O2 main.c  (or gcc, g++, clang++, icpx)\n    fast-anything scan -- dotnet run -c Release\n    fast-anything scan -- Rscript app.R\n    fast-anything scan -- pwsh app.ps1"
             )
         }
     }
@@ -115,6 +119,7 @@ impl Lang {
                 | Lang::CSharp
                 | Lang::Kotlin
                 | Lang::R
+                | Lang::PowerShell
         )
     }
 
@@ -131,6 +136,7 @@ impl Lang {
             Lang::CSharp => "C#",
             Lang::R => "R",
             Lang::Kotlin => "Kotlin",
+            Lang::PowerShell => "PowerShell",
         }
     }
 
@@ -146,6 +152,7 @@ impl Lang {
             Lang::CSharp => csharp::resolve(program, root),
             Lang::R => r::resolve(program, root),
             Lang::Kotlin => java::resolve(program, root),
+            Lang::PowerShell => powershell::resolve(program, root),
         }
     }
 
@@ -164,6 +171,7 @@ impl Lang {
                 | Lang::C
                 | Lang::Cpp
                 | Lang::CSharp
+                | Lang::PowerShell
         ) || (self == Lang::R && cfg!(unix))
     }
 
@@ -180,6 +188,7 @@ impl Lang {
             Lang::CSharp => csharp::profile(ctx, exe, args, duration),
             Lang::R => r::profile(ctx, exe, args, duration),
             Lang::Kotlin => kotlin::profile(ctx, exe, args, duration),
+            Lang::PowerShell => powershell::profile(ctx, exe, args, duration),
         }
     }
 
@@ -203,6 +212,7 @@ impl Lang {
             Lang::CSharp => csharp::record(ctx, exe, args, hs, out, limit),
             Lang::R => r::record(ctx, exe, args, hs, out, limit),
             Lang::Kotlin => kotlin::record(ctx, exe, args, hs, out, limit),
+            Lang::PowerShell => powershell::record(ctx, exe, args, hs, out, limit),
         }
     }
 
@@ -218,6 +228,7 @@ impl Lang {
             Lang::CSharp => csharp::scaffold(ctx, hs, helpers, port),
             Lang::R => r::scaffold(ctx, hs, helpers, port),
             Lang::Kotlin => kotlin::scaffold(ctx, hs, helpers, port),
+            Lang::PowerShell => powershell::scaffold(ctx, hs, helpers, port),
         }
     }
 
@@ -233,6 +244,7 @@ impl Lang {
             Lang::CSharp => csharp::verify(ctx, port),
             Lang::R => r::verify(ctx, port),
             Lang::Kotlin => kotlin::verify(ctx, port),
+            Lang::PowerShell => powershell::verify(ctx, port),
         }
     }
 
@@ -248,6 +260,7 @@ impl Lang {
             Lang::CSharp => csharp::enable(ctx, port),
             Lang::R => r::enable(ctx, port),
             Lang::Kotlin => kotlin::enable(ctx, port),
+            Lang::PowerShell => powershell::enable(ctx, port),
         }
     }
 
@@ -263,6 +276,7 @@ impl Lang {
             Lang::CSharp => csharp::disable(ctx, port),
             Lang::R => r::disable(ctx, port),
             Lang::Kotlin => kotlin::disable(ctx, port),
+            Lang::PowerShell => powershell::disable(ctx, port),
         }
     }
 
@@ -301,7 +315,8 @@ impl Lang {
             | Lang::Cpp
             | Lang::CSharp
             | Lang::Kotlin
-            | Lang::R => built.clone(),
+            | Lang::R
+            | Lang::PowerShell => built.clone(),
         };
         (built, dest)
     }

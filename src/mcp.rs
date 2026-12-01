@@ -8,8 +8,8 @@ use std::path::PathBuf;
 
 const PROTOCOL: &str = "2025-06-18";
 
-const INSTRUCTIONS: &str = "fast-anything speeds up Python, Node.js, Ruby, Java, Go, PHP, C, C++ and C# apps by porting their hottest pure functions to Rust (PyO3 / napi-rs / a C ABI bridge) \
-and proving the port gives the same results on real recorded calls. Loop: fast_scan -> fast_port -> write the editable file TASK.md names \
+const INSTRUCTIONS: &str = "fast-anything speeds up Python, Node.js, Ruby, Java, Kotlin, Go, PHP, C, C++, C#, R and PowerShell apps by porting their hottest pure functions to Rust (PyO3 / napi-rs / a C ABI bridge) \
+and proving the port gives the same results on real recorded calls. fast_languages lists them. Loop: fast_scan -> fast_port -> write the editable file TASK.md names \
 following the returned task -> fast_verify (repeat until it passes) -> fast_enable -> fast_bench -> fast_report.";
 
 fn tools() -> Value {
@@ -63,6 +63,18 @@ fn tools() -> Value {
             json!([])
         ),
         tool("fast_status", "Show the last scan and every port.", json!({ "path": path }), json!([])),
+        tool(
+            "fast_languages",
+            "List the languages fast-anything speaks (with how each app is run and whether its runtime is installed here) and the roadmap.",
+            json!({}),
+            json!([])
+        ),
+        tool(
+            "fast_doctor",
+            "Check which runtimes, Rust toolchain and agents are installed, with what's missing and where to get it.",
+            json!({}),
+            json!([])
+        ),
     ])
 }
 
@@ -123,6 +135,8 @@ fn call(params: &Value) -> Result<Value> {
             let ctx = state::Ctx::open(&root)?;
             crate::show::status_json(&ctx)
         }
+        "fast_languages" => serde_json::to_value(crate::languages::report())?,
+        "fast_doctor" => serde_json::to_value(crate::doctor::check())?,
         other => anyhow::bail!("unknown tool {other}"),
     })
 }
@@ -212,7 +226,7 @@ mod tests {
         let init = handle(&json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-11-25" } })).unwrap();
         assert_eq!(init["result"]["protocolVersion"], "2025-11-25");
         let list = handle(&json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" })).unwrap();
-        assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 8);
+        assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 10);
         assert!(handle(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).is_none());
         let bad = handle(&json!({ "jsonrpc": "2.0", "id": 3, "method": "nope" })).unwrap();
         assert_eq!(bad["error"]["code"], -32601);

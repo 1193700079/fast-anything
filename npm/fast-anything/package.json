@@ -36,14 +36,15 @@
     "type": "git",
     "url": "git+https://github.com/EL4CTEO/fast-anything.git"
   },
-  "license": "MIT",
+  "license": "MIT OR Apache-2.0",
   "bin": {
     "fast-anything": "bin/fast-anything.js"
   },
   "files": [
     "bin",
     "README.md",
-    "LICENSE"
+    "LICENSE-MIT",
+    "LICENSE-APACHE"
   ],
   "engines": {
     "node": ">=18"

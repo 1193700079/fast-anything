@@ -7,6 +7,7 @@ First stable release. The commands, flags and `--json`/MCP output you use today 
 - R: the generated shim no longer warns when a module is sourced from `Rscript -e` (no `--file=` argument); regression test added (#189).
 - `port --attempts` and `--samples` now show their help text.
 - README: the wordmark follows GitHub's light/dark theme (#194).
+- License: MIT or Apache-2.0, at your option (was MIT).
 
 Thanks @noname9006 and @coygeek.
 

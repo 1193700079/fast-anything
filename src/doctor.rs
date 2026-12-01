@@ -23,6 +23,13 @@ fn version(program: &str, args: &[&str]) -> Option<String> {
     Some(text.lines().next().unwrap_or("").trim().to_string())
 }
 
+/// PowerShell 7+ (pwsh), else the Windows PowerShell 5.1 that ships with Windows.
+fn powershell() -> Option<String> {
+    version("pwsh", &["--version"]).or_else(|| {
+        version("powershell", &["-NoProfile", "-Command", "'Windows PowerShell ' + $PSVersionTable.PSVersion"])
+    })
+}
+
 /// The oldest version fast-anything works with, as each backend checks it when it starts.
 fn minimum(name: &str) -> &'static [u32] {
     match name {
@@ -35,6 +42,7 @@ fn minimum(name: &str) -> &'static [u32] {
         "php" => &[8, 1],
         "dotnet" => &[8],
         "Rscript" => &[4, 0],
+        "pwsh" => &[5, 1],
         "bun" => &[1],
         "deno" => &[2],
         _ => &[],
@@ -155,6 +163,12 @@ pub fn check() -> Report {
             hint: "https://www.r-project.org",
         },
         Check {
+            name: "pwsh",
+            found: powershell(),
+            need: "for PowerShell apps (7+, or Windows PowerShell 5.1)",
+            hint: "https://aka.ms/powershell",
+        },
+        Check {
             name: "bun",
             found: version("bun", &["--version"]),
             need: "to run JS/TS apps on Bun (instead of node)",
@@ -186,7 +200,7 @@ pub fn check() -> Report {
         },
     ];
     let tools: Vec<Tool> = checks.into_iter().map(Check::into_tool).collect();
-    let ready_to_scan = tools[1..12].iter().any(|t| t.ok);
+    let ready_to_scan = tools[1..13].iter().any(|t| t.ok);
     let ready_to_port = tools[0].ok;
     Report { ready_to_scan, ready_to_port, tools }
 }
@@ -196,7 +210,7 @@ const ADB_NOT_USED: &str = "for scan --android: ranks an Android app's methods w
 pub fn ensure_ready(report: &Report) -> Result<()> {
     ensure!(
         report.ready_to_scan,
-        "install Python, Node.js (or Bun, Deno), Ruby, Java, Go, PHP, .NET, R or a C compiler"
+        "install Python, Node.js (or Bun, Deno), Ruby, Java, Go, PHP, .NET, R, PowerShell or a C compiler"
     );
     Ok(())
 }

@@ -1,6 +1,6 @@
 {
   "name": "fast-anything",
-  "version": "1.0.0",
+  "version": "1.5.0",
   "description": "Find the slow 5% of your app, port just that to Rust, and prove it still behaves the same.",
   "author": {
     "name": "EL4CTEO",
@@ -25,7 +25,7 @@
   "interface": {
     "displayName": "fast-anything",
     "shortDescription": "Port your app's hottest functions to Rust and prove they behave the same.",
-    "longDescription": "Profiles Python, Node, TypeScript, Ruby, Java, Kotlin, Go, PHP, C, C++, C# and R apps, records real calls to the hottest functions, has your agent port only those to Rust, replays every call to prove the port matches, and swaps it in reversibly.",
+    "longDescription": "Profiles Python, Node, TypeScript, Ruby, Java, Kotlin, Go, PHP, C, C++, C#, R and PowerShell apps, records real calls to the hottest functions, has your agent port only those to Rust, replays every call to prove the port matches, and swaps it in reversibly.",
     "category": "Coding",
     "developerName": "EL4CTEO",
     "websiteUrl": "https://github.com/EL4CTEO/fast-anything",

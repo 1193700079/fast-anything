@@ -440,7 +440,7 @@ pub fn enable(root: &Path, id: Option<&str>, force: bool) -> Result<String> {
 
 fn markers_for_port(port: &Port) -> Vec<(String, String)> {
     let (comment, ids): (&str, Vec<String>) = match port.lang {
-        Lang::Python | Lang::Ruby | Lang::R => ("#", vec![port.id.clone()]),
+        Lang::Python | Lang::Ruby | Lang::R | Lang::PowerShell => ("#", vec![port.id.clone()]),
         Lang::Php | Lang::C | Lang::Cpp => ("//", vec![port.id.clone(), format!("{} bridge", port.id)]),
         _ => ("//", vec![port.id.clone()]),
     };

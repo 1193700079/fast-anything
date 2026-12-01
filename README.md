@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/EL4CTEO/fast-anything/main/docs/assets/wordmark.png" alt="fast-anything" width="520">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/wordmark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/wordmark-light.png">
+    <img src="docs/assets/wordmark-light.png" alt="fast-anything" width="520">
+  </picture>
 </p>
 
 <p align="center"><b>Don't rewrite it in Rust. Rewrite the 5% that's slow.</b></p>

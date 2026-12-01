@@ -674,6 +674,32 @@ mod tests {
     }
 
     #[test]
+    fn shim_skips_the_script_lookup_when_rscript_has_no_file_argument() {
+        // `Rscript -e 'source("m.R")'` has no --file= argument: indexing the empty grep() result
+        // and passing NA to normalizePath() used to warn on stderr (#189).
+        let port = Port {
+            id: "m.R.f".into(),
+            file: "m.R".into(),
+            module: "m".into(),
+            func: "f".into(),
+            ext: "fa_m_R_f".into(),
+            crate_dir: ".fast/ports/m.R.f".into(),
+            recorded: 1,
+            calls_seen: 1,
+            verify: None,
+            enabled: false,
+            lang: crate::backend::Lang::R,
+            owner: None,
+            line: 1,
+            sources: vec![],
+        };
+        let shim = shim(&port, "../.fast/lib/libfa_m_R_f.so", "/abs/libfa_m_R_f.so");
+        assert!(shim.contains("if (length(a)) dirname(normalizePath("), "{shim}");
+        assert!(!shim.contains("normalizePath(sub(\"^--file=\", \"\", grep("), "{shim}");
+        assert!(shim.contains("else NULL"), "{shim}");
+    }
+
+    #[test]
     fn spots_r_and_its_script() {
         assert!(is_r("Rscript") && is_r("/usr/bin/Rscript") && is_r("C:\\R\\bin\\Rscript.exe") && !is_r("R"));
         let args = |s: &str| s.split_whitespace().map(String::from).collect::<Vec<_>>();

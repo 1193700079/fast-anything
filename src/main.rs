@@ -99,8 +99,10 @@ enum Cmd {
         /// Have this coding agent write the port right away
         #[arg(long)]
         agent: Option<String>,
+        /// With --agent: attempts before giving up
         #[arg(long, default_value_t = 3)]
         attempts: usize,
+        /// Real calls to record
         #[arg(long, default_value_t = 500)]
         samples: usize,
     },

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0
+
+First stable release. The commands, flags and `--json`/MCP output you use today are now the stable interface.
+
+- R: the generated shim no longer warns when a module is sourced from `Rscript -e` (no `--file=` argument); regression test added (#189).
+- `port --attempts` and `--samples` now show their help text.
+- README: the wordmark follows GitHub's light/dark theme (#194).
+
+Thanks @noname9006 and @coygeek.
+
 ## 0.9.2
 
 - `scan` and `go` accept the app command with or without `--`, which PowerShell drops (#175, #179).

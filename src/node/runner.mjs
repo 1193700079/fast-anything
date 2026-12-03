@@ -643,6 +643,35 @@ function importsOf(src, code) {
   return out;
 }
 
+/** Local name -> module for the types and values a function can take that are not plain data: whatever
+ *  a runtime module hands out (`import type { Database } from "bun:sqlite"`, `import { Stats } from "node:fs"`).
+ *  Type-only imports count: a parameter annotated with one is a handle, not data (#200). */
+function opaqueImportsOf(code, src) {
+  const out = new Map();
+  const runtime = (mod) => /^(?:bun|ext):/.test(mod) || mod === "bun" || IO_MODULES.has(mod.replace(/^node:/, "").split("/")[0]);
+  const keep = (local, mod) => {
+    local = local.trim();
+    if (/^[A-Za-z_$][\w$]*$/.test(local) && runtime(mod)) out.set(local, mod);
+  };
+  for (const m of code.matchAll(/^[ \t]*import\s+(?:type\s+)?([^;"'`]*?)\s*from\s*(["'])/gm)) {
+    const q = m.index + m[0].length - 1;
+    const close = code.indexOf(code[q], q + 1);
+    if (close < 0) continue;
+    const mod = src.slice(q + 1, close);
+    const clause = m[1];
+    const named = clause.match(/\{([^}]*)\}/);
+    for (const part of splitTop(clause.replace(/\{[^}]*\}/, ""))) {
+      const ns = part.match(/^\*\s*as\s+([\w$]+)$/);
+      keep(ns ? ns[1] : part, mod);
+    }
+    for (const part of named ? splitTop(named[1]) : []) {
+      const [member, local = member] = part.replace(/^type\s+(?!as\b)/, "").split(/\s+as\s+/);
+      keep(local, mod);
+    }
+  }
+  return out;
+}
+
 /** Whether `before` ends with a member-access `.` (or `?.`), excluding the spread/rest `...` operator. */
 function isPropAccess(before) {
   return before.endsWith(".") && !before.endsWith("...");
@@ -755,14 +784,14 @@ function describe(file, line0, name, entry, root) {
     try {
       const src = readFileSync(file, "utf8").replace(/^\uFEFF/, "");
       const code = codeOnly(src, { jsx: /\.[jt]sx$/i.test(file) });
-      parsed.set(file, { src, code, top: topLevelFunctions(src), imports: importsOf(src, code) });
+      parsed.set(file, { src, code, top: topLevelFunctions(src), imports: importsOf(src, code), opaque: opaqueImportsOf(code, src) });
     } catch {
       parsed.set(file, null);
     }
   }
   const f = parsed.get(file);
   if (!f) return null;
-  const { src, code, top, imports } = f;
+  const { src, code, top, imports, opaque } = f;
   const lines = code.split("\n");
   const n = esc(name);
   const patterns = [
@@ -856,6 +885,13 @@ function describe(file, line0, name, entry, root) {
   if (helpers.length) warnings.push("calls " + helpers.slice(0, 3).join(", ") + ", they get ported together with it");
 
   const params = parseParams(src.slice(open + 1, close));
+  for (const p of params) {
+    const hit = p.annotation && [...opaque].find(([local]) => new RegExp("(?<![\\w$.])" + esc(local) + "(?![\\w$])").test(p.annotation));
+    if (hit) {
+      blockers.push(`takes ${hit[0]} from ${hit[1]}, which isn't plain data`);
+      break;
+    }
+  }
   if (params.some((p) => p.rest)) {
     warnings.push("takes ...rest parameters");
     factor *= 0.7;

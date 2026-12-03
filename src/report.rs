@@ -496,7 +496,7 @@ mod tests {
         for row in [
             "| 1 | `app.main` | 99.0% | 2.0% | 1 | does I/O: print |",
             "| 2 | `fuzzy.lev` | 81.0% | 51.0% | 1,250,000 | ported and enabled |",
-            "| 3 | `fuzzy.cost` | 30.0% | 30.0% | 9,000,000 | ported inside fuzzy.lev |",
+            "| 3 | `fuzzy.cost` | 30.0% | 30.0% | 9,000,000 | covered by fuzzy.lev |",
             "| 4 | `fuzzy.norm` | 5.0% | 5.0% | 2,000 | portable, not ported |",
             "| 5 | `fuzzy.tiny` | 0.4% | 0.4% | 10 | too small to matter (0.4% of the run, 2% needed) |",
             "| 6 | `util.f0` | 0.1% | 0.1% | - |",

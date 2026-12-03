@@ -57,7 +57,7 @@ pub fn scan(s: &ScanOut) {
     ui::line(dim(format!("   #  {}  {:<16} {:>6}{:>11}  verdict", pad("function", 30), "total", "self", "calls")));
     for (i, h) in s.hotspots.iter().take(10).enumerate() {
         let verdict = if let Some(by) = &h.covered_by {
-            dim(format!("↳ ported inside {}", by.rsplit(['.', ':']).next().unwrap_or(by)))
+            dim(format!("↳ covered by {}", by.rsplit(['.', ':']).next().unwrap_or(by)))
         } else if h.worth_it() {
             green("✓ port it")
         } else if h.portable() {

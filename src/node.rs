@@ -1349,6 +1349,54 @@ mod tests {
     }
 
     #[test]
+    fn scan_blocks_a_function_taking_a_runtime_handle_as_a_typed_parameter() {
+        if !Command::new("node").arg("--version").output().is_ok_and(|o| o.status.success()) {
+            eprintln!("no node on PATH, skipping");
+            return;
+        }
+        let tmp = std::env::temp_dir();
+        let tmp = if cfg!(windows) { tmp } else { tmp.canonicalize().unwrap() };
+        let dir = tmp.join(format!("fa-node-opaque-param-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(
+            dir.join("work.ts"),
+            "import type { Stats } from 'node:fs';\n\
+             export function size(st: Stats, n: number): number {\n\
+             \x20 let t = 0;\n\
+             \x20 for (let i = 0; i < n; i++) t += (i * i) % 7;\n\
+             \x20 return t + st.size * 0;\n\
+             }\n\
+             export function plain(n: number): number {\n\
+             \x20 let t = 0;\n\
+             \x20 for (let i = 0; i < n; i++) t += (i * i) % 7;\n\
+             \x20 return t;\n\
+             }\n",
+        )
+        .unwrap();
+        fs::write(
+            dir.join("app.ts"),
+            "import { statSync } from 'node:fs';\n\
+             import { size, plain } from './work.ts';\n\
+             const st = statSync('.');\n\
+             let total = 0;\n\
+             for (let r = 0; r < 50; r++) total += size(st, 400000) + plain(400000);\n\
+             console.log(total);\n",
+        )
+        .unwrap();
+        let scanned = crate::pipeline::scan(&dir, vec!["node".into(), "app.ts".into()], None);
+        let _ = fs::remove_dir_all(&dir);
+        let scanned = scanned.unwrap();
+        let find = |name: &str| scanned.hotspots.iter().find(|h| h.name == name).unwrap_or_else(|| panic!("missing {name}"));
+        assert!(
+            find("size").blockers.iter().any(|b| b.contains("takes Stats from node:fs")),
+            "size should be blocked, got {:?}",
+            find("size").blockers
+        );
+        assert!(find("plain").portable(), "plain should stay portable, got {:?}", find("plain").blockers);
+    }
+
+    #[test]
     fn scan_handles_regex_literals_and_division_ambiguity() {
         if !Command::new("node").arg("--version").output().is_ok_and(|o| o.status.success()) {
             eprintln!("no node on PATH, skipping");

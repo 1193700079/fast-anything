@@ -80,7 +80,7 @@ impl Hotspot {
     /// Why it isn't worth porting, if it isn't.
     pub fn why_not(&self) -> Option<String> {
         if let Some(by) = &self.covered_by {
-            Some(format!("ported inside {by}"))
+            Some(format!("covered by {by}"))
         } else if let Some(b) = self.blockers.first() {
             Some(b.clone())
         } else if self.share < WORTH_IT {
@@ -386,7 +386,7 @@ mod tests {
         assert!(by_id(&ranked, "m.outer").worth_it());
         let inner = by_id(&ranked, "m.inner");
         assert_eq!(inner.covered_by.as_deref(), Some("m.outer"));
-        assert_eq!(inner.why_not().as_deref(), Some("ported inside m.outer"));
+        assert_eq!(inner.why_not().as_deref(), Some("covered by m.outer"));
     }
 
     #[test]
@@ -574,7 +574,7 @@ mod tests {
             assert!(by_id(&ranked, "m.outer").portable(), "{blocker}");
             let inner = by_id(&ranked, "m.inner");
             assert_eq!(inner.covered_by.as_deref(), Some("m.outer"), "{blocker}");
-            assert_eq!(inner.why_not().as_deref(), Some("ported inside m.outer"), "{blocker}");
+            assert_eq!(inner.why_not().as_deref(), Some("covered by m.outer"), "{blocker}");
         }
     }
 

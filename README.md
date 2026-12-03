@@ -122,6 +122,16 @@ It ranks the app's own methods with simpleperf over adb (debuggable or profileab
 - **MCP server** (any client): `claude mcp add fast-anything -- fast-anything mcp`
 - **Skill**: [`skills/fast-anything`](skills/fast-anything/SKILL.md) teaches any agent the loop
 
+## Star History
+
+<a href="https://star-history.com/#EL4CTEO/fast-anything&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=EL4CTEO/fast-anything&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=EL4CTEO/fast-anything&type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=EL4CTEO/fast-anything&type=Date" />
+  </picture>
+</a>
+
 ## Contributors
 
 Everyone who sent a pull request or reported an issue is in [CONTRIBUTORS.md](https://github.com/EL4CTEO/fast-anything/blob/main/CONTRIBUTORS.md).

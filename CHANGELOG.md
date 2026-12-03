@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.1
+
+Fixes from the issue tracker.
+
+- Python: `scan -C` finds the project's files when the directory is a symbolic link (#199, #202).
+- Bun, Node, Deno: a function with a parameter typed from a runtime module (`Database` from `bun:sqlite`, `Stats` from `node:fs`) is blocked in `scan` with "takes Database from bun:sqlite, which isn't plain data" instead of being recommended and then rejected by `port` (#200).
+- A helper that a portable caller covers is now labelled "covered by X" in `scan`, `status` and the report, not "ported inside X": a Rust caller may still call the original helper (#201).
+- Test: the too-cheap-to-time test no longer flips at the threshold on macOS (#196).
+
+Thanks @viwe-monai and @coygeek. Swift (#198) and the roadmap's excluded languages (#197) stay on the roadmap, see docs/LANGUAGES.md.
+
 ## 1.5.0
 
 PowerShell, and a roadmap for the languages people asked for (#193).

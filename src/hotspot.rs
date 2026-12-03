@@ -14,8 +14,10 @@ pub struct Param {
     pub default: Option<String>,
     /// Keyword-only (after `*` in Python; Ruby's keyword arguments).
     pub kwonly: bool,
-    /// Takes the remaining positional arguments, as one array (Ruby's `*rest`).
+    /// Takes the remaining positional arguments, as one array (Ruby's `*rest`, Python's `*args`).
     pub splat: bool,
+    /// Takes the remaining keyword arguments, as one mapping (Python's `**kwargs`).
+    pub kwsplat: bool,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

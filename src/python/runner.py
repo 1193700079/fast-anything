@@ -786,6 +786,12 @@ def describe(path, line, name, entry, base):
     if returns is None or any(p["annotation"] is None for p in params):
         warnings.append("missing type hints, types are inferred from recorded calls")
         factor *= 0.9
+    # *args and **kwargs come after the hint check: their annotation is the type of each item, not of the
+    # tuple or dict the function receives, so they never count as missing hints.
+    if args.vararg:
+        params.insert(len(positional), {"name": args.vararg.arg, "annotation": None, "splat": True})
+    if args.kwarg:
+        params.append({"name": args.kwarg.arg, "annotation": None, "kwsplat": True})
 
     # dataclasses and NamedTuples from this file that the signature uses, with their fields
     names = {n.id for p in [node.returns] + [a.annotation for a in positional + args.kwonlyargs] if p is not None

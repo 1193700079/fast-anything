@@ -2452,8 +2452,13 @@ mod tests {
             crate::pipeline::disable(&dir, Some(id)).unwrap();
         }
         // other tests building meanwhile can slow the recorded calls down: record those again
+        // the clock is measured afresh by every replay: keep the one that judged it, so a second
+        // reading a hair faster can't flip a function sitting right at the threshold
+        let mut judged = None;
         for _ in 0..5 {
-            if replay(&dir, "geo.dist2").too_cheap() {
+            let v = replay(&dir, "geo.dist2");
+            if v.too_cheap() {
+                judged = Some(v);
                 break;
             }
             let out = crate::pipeline::port(&dir, Some("geo.dist2"), 200).unwrap();
@@ -2464,7 +2469,8 @@ mod tests {
         // what verify keeps for enable
         let mut ctx = Ctx::open(&dir).unwrap();
         let [cheap, costly] = ports.map(|(id, _)| {
-            let v = Verify { built: true, lang: Lang::C, ..replay(&dir, id) };
+            let measured = judged.clone().filter(|_| id == "geo.dist2").unwrap_or_else(|| replay(&dir, id));
+            let v = Verify { built: true, lang: Lang::C, ..measured };
             ctx.state.ports.get_mut(id).unwrap().verify = Some(v.clone());
             v
         });

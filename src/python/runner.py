@@ -812,15 +812,21 @@ def describe(path, line, name, entry, base):
 
 
 def project_relative(root, path):
-    try:
-        rel = os.path.relpath(os.path.abspath(path), root)
-    except ValueError:
-        return None
-    if rel == os.pardir or rel.startswith(os.pardir + os.sep):
-        return None
-    if any(part in SKIP_DIRS for part in rel.split(os.sep)[:-1]):
-        return None
-    return rel
+    # the supplied root and the recorded source path can spell the same directory
+    # differently (a symbolic link alias vs its resolved path, #199): try the spellings
+    # as given first, then fall back to comparing their canonical forms
+    candidates = [(root, os.path.abspath(path)), (os.path.realpath(root), os.path.realpath(path))]
+    for base, candidate in candidates:
+        try:
+            rel = os.path.relpath(candidate, base)
+        except ValueError:
+            continue
+        if rel == os.pardir or rel.startswith(os.pardir + os.sep):
+            continue
+        if any(part in SKIP_DIRS for part in rel.split(os.sep)[:-1]):
+            return None
+        return rel
+    return None
 
 
 # ------------------------------------------------------------------ modes

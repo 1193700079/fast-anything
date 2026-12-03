@@ -1387,7 +1387,8 @@ mod tests {
         let scanned = crate::pipeline::scan(&dir, vec!["node".into(), "app.ts".into()], None);
         let _ = fs::remove_dir_all(&dir);
         let scanned = scanned.unwrap();
-        let find = |name: &str| scanned.hotspots.iter().find(|h| h.name == name).unwrap_or_else(|| panic!("missing {name}"));
+        let find =
+            |name: &str| scanned.hotspots.iter().find(|h| h.name == name).unwrap_or_else(|| panic!("missing {name}"));
         assert!(
             find("size").blockers.iter().any(|b| b.contains("takes Stats from node:fs")),
             "size should be blocked, got {:?}",

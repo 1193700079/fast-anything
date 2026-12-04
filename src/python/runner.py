@@ -90,8 +90,7 @@ def enc_numpy(v):
             raise Unsupported("ndarray of " + str(v.dtype))
         if v.nbytes > MAX_ARRAY:
             raise Unsupported("ndarray over 1 MiB")
-        a = np.ascontiguousarray(v)
-        return {"$ndarray": [a.dtype.str, list(a.shape), base64.b64encode(a.tobytes()).decode("ascii")]}
+        return {"$ndarray": [v.dtype.str, list(v.shape), base64.b64encode(v.tobytes()).decode("ascii")]}
     if isinstance(v, np.generic) and v.dtype.kind in ARRAY_KINDS:
         return {"$npscalar": [v.dtype.str, v.item()]}
     raise Unsupported(type(v).__name__)

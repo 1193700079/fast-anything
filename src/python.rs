@@ -2057,7 +2057,8 @@ sys.exit(1 if fails else 0)
                      enc, dec, same, edges, bigger, variants = (ns[k] for k in ('enc', 'dec', 'same', 'edges', 'bigger', 'variants'))\n\
                      Unsupported = ns['Unsupported']\n\
                      a = np.array([[1.5, -2.0, 3.0], [0.0, 4.0, 5.0]])\n\
-                     for v in (a, np.arange(5, dtype=np.int16), np.array([True, False]), np.float64(2.5), np.int32(7), [a[0], a[1]]):\n\
+                     arrays = (a, a[:, ::-1], np.array(7), np.arange(5, dtype=np.int16), np.array([True, False]))\n\
+                     for v in (*arrays, np.float64(2.5), np.int32(7), [a[0], a[1]]):\n\
                      \x20   back = dec(json.loads(json.dumps(enc(v))))\n\
                      \x20   assert same(v, back), (v, back)\n\
                      assert type(dec(json.loads(json.dumps(enc(np.int32(7)))))) is np.int32\n\

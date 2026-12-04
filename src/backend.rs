@@ -329,6 +329,19 @@ fn held(k: usize) -> bool {
     k % 5 == 4
 }
 
+// Only the presence of the top-level derived key matters. Skip potentially large
+// arrays and strings in args/result without allocating a JSON tree for them.
+#[derive(Deserialize)]
+struct CaseKind {
+    #[serde(default, deserialize_with = "present")]
+    derived: bool,
+}
+
+fn present<'de, D: serde::Deserializer<'de>>(de: D) -> Result<bool, D::Error> {
+    serde::de::IgnoredAny::deserialize(de)?;
+    Ok(true)
+}
+
 /// Move every 5th recorded call (derived and edge cases stay) from the crate's recordings to
 /// `holdout`, outside the crate folder: the agent writing the port never sees them, so a port that
 /// special-cases the calls it was shown fails verify. Fewer than 5 recorded calls hold none back.
@@ -342,7 +355,7 @@ pub fn hold_out(recordings: &Path, holdout: &Path) -> Result<usize> {
     let lines: Vec<(&str, bool)> = text
         .lines()
         .filter(|l| !l.trim().is_empty())
-        .map(|l| (l, serde_json::from_str::<serde_json::Value>(l).is_ok_and(|c| c.get("derived").is_none())))
+        .map(|l| (l, serde_json::from_str::<CaseKind>(l).is_ok_and(|c| !c.derived)))
         .collect();
     if lines.iter().filter(|(_, recorded)| *recorded).count() < 5 {
         return Ok(0);

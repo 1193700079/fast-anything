@@ -5,6 +5,7 @@ mod android;
 mod backend;
 mod bench;
 mod cfamily;
+mod check;
 mod csharp;
 mod device;
 mod doctor;
@@ -142,6 +143,15 @@ enum Cmd {
         /// Rounds: each runs the original twice (an A/A control for noise) and Rust once, plus one warm-up per side (5 = 11 original runs, 6 Rust runs)
         #[arg(long, default_value_t = 5)]
         runs: usize,
+    },
+    /// Replay enabled ports and check whole-app performance for CI
+    Check {
+        /// Measured rounds (at least 3, each runs the original twice and Rust once)
+        #[arg(long, default_value_t = 5)]
+        runs: usize,
+        /// Allow this percentage of slowdown before failing
+        #[arg(long, default_value_t = 0.0)]
+        max_slowdown: f64,
     },
     /// Attach evidence measured on an Android device; the report keeps it apart from the host numbers
     Import {
@@ -292,7 +302,7 @@ fn run(cmd: Cmd, root: &Path, json: bool) -> Result<()> {
         match &cmd {
             Cmd::Go { .. } | Cmd::Build | Cmd::Clean { .. } | Cmd::Mcp => {
                 bail!(
-                    "--json isn't supported for this command (supported: scan, port, verify, enable, disable, bench, import, report, status, doctor, languages)"
+                    "--json isn't supported for this command (supported: scan, port, verify, enable, disable, bench, check, import, report, status, doctor, languages)"
                 );
             }
             _ => ui::set_quiet(true),
@@ -301,7 +311,7 @@ fn run(cmd: Cmd, root: &Path, json: bool) -> Result<()> {
     if matches!(cmd, Cmd::Mcp) {
         return mcp::serve();
     }
-    if !json {
+    if !json && !matches!(cmd, Cmd::Check { .. }) {
         ui::banner();
     }
     match cmd {
@@ -427,6 +437,7 @@ fn run(cmd: Cmd, root: &Path, json: bool) -> Result<()> {
         }
         Cmd::Build => pipeline::build_all(root),
         Cmd::Clean { all } => pipeline::clean(root, all),
+        Cmd::Check { runs, max_slowdown } => check::run(root, runs, max_slowdown, json),
         Cmd::Bench { runs } => {
             let out = pipeline::bench(root, runs)?;
             if json {

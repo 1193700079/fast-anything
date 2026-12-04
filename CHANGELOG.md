@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.0
+
+- New `check` command for CI: verify enabled ports, compare whole-app output and paired timings, and emit a Markdown or JSON verdict. Set `--max-slowdown` to a percentage budget. Bench results now retain the individual wall-time samples.
+- Recording large calls: holdout selection skips unused argument and result values during JSON decoding.
+- Python: scaffold positional and keyword variadics (#203). Keep the original shape of zero-dimensional NumPy arrays (#204); re-record affected inputs to repair old recordings.
+- Android reports now include captures in nested output directories (#205).
+
+Thanks @Raktim94 and @shiaho777.
+
 ## 1.5.1
 
 Fixes from the issue tracker.

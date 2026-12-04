@@ -50,12 +50,19 @@ Step by step:
 | `port [id]` | records real calls and creates a one-function Rust crate with a `TASK.md` |
 | `verify` | builds the port and replays every recorded call against it |
 | `enable` / `disable` | switches the Rust in or out |
+| `check` | replays enabled ports and checks whole-app correctness and performance for CI |
 | `bench` | times the whole app, original vs Rust, with an A/A noise control |
 | `report` | markdown + SVG card for your PR |
 | `status` / `doctor` | where things stand / what's installed |
 | `languages` | what it speaks, what's installed here, and the roadmap |
 
-Useful `scan` flags: `--duration 30` for servers and GUIs, `--calibrate` to measure the profiler's overhead, `--explain` to check the setup without running. Commands with `--json`: scan, port, verify, enable, disable, bench, import, report, status, doctor, languages.
+Useful `scan` flags: `--duration 30` for servers and GUIs, `--calibrate` to measure the profiler's overhead, `--explain` to check the setup without running. Commands with `--json`: scan, port, verify, enable, disable, bench, check, import, report, status, doctor, languages.
+
+### Check a port in CI
+
+After enabling a port, run `fast-anything check --runs 5 --max-slowdown 3`. It rebuilds and replays each enabled port before benchmarking the application. An outdated recorded source, failed replay, stable output mismatch, or slowdown above both the A/A noise band and the percentage budget fails the command. A failed replay switches that port back to the original, as with `verify`. Timing inside the noise band or variable original output produces an inconclusive verdict. Inconclusive exits successfully unless another check fails.
+
+Use `--json` for the verdict, replay details and wall-time samples in seconds (original, original control, enabled). The default output is a Markdown summary for your PR.
 
 ## Proof, not vibes
 
